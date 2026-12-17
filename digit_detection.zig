@@ -19,8 +19,7 @@ const Template = struct {
     val: [MAX_PIX]u16,
 };
 
-var g_t: [MAX_TEMPLATES]Template = undefined;
-var g_count: c_int = 0;
+var g_t: [MAX_TEMPLATES]Template = @import("templates.zon");
 
 var g_dark: c_int = 60;
 var g_bright: c_int = 240;
@@ -48,16 +47,8 @@ export fn set_params(dark: c_int, bright: c_int, nearDist: c_int, imgDark: c_int
     g_imgBright = imgBright;
 }
 
-export fn clear_templates() void {
-    g_count = 0;
-}
-
-export fn template_count() c_int {
-    return g_count;
-}
-
 fn findTemplate(ch: c_int) ?*const Template {
-    for (g_t[0..@intCast(g_count)]) |*t| {
+    for (&g_t) |*t| {
         if (t.ch == ch) return t;
     }
     return null;
@@ -78,65 +69,65 @@ export fn get_template_dimensions(ch: c_int, w: *c_int, h: *c_int) c_int {
     return 1;
 }
 
-export fn add_template(ch: c_int, scan0: [*]const u8, stride: c_int, w: c_int, h: c_int) c_int {
-    if (g_count >= MAX_TEMPLATES or w <= 0 or h <= 0 or w > MAX_TW or h > MAX_TH)
-        return -1;
-
-    const uw: usize = @intCast(w);
-    const uh: usize = @intCast(h);
-
-    var g: [MAX_PIX]u8 = undefined;
-    for (0..uh) |j| {
-        for (0..uw) |i| {
-            g[j * uw + i] = @intCast(grayAt(scan0, stride, @intCast(i), @intCast(j)));
-        }
-    }
-
-    const t = &g_t[@intCast(g_count)];
-    t.ch = @truncate(@as(c_uint, @bitCast(ch)));
-    t.w = w;
-    t.h = h;
-    t.n = 0;
-
-    var keep = false;
-
-    for (0..uh) |j| {
-        for (0..uw) |i| {
-            const v = g[j * uw + i];
-            keep = false;
-            if (v < g_dark) {
-                keep = true;
-            } else if (v >= g_bright) {
-                var dj: c_int = -g_near;
-                search: while (dj <= g_near) : (dj += 1) {
-                    var di: c_int = -g_near;
-                    while (di <= g_near) : (di += 1) {
-                        const xx = @as(c_int, @intCast(i)) + di;
-                        const yy = @as(c_int, @intCast(j)) + dj;
-                        if (xx >= 0 and yy >= 0 and xx < w and yy < h and
-                            g[@intCast(yy * w + xx)] < g_dark)
-                        {
-                            keep = true;
-                            break :search;
-                        }
-                    }
-                }
-            }
-            if (keep) {
-                const n: usize = @intCast(t.n);
-                t.px[n] = @intCast(i);
-                t.py[n] = @intCast(j);
-                t.val[n] = v;
-                t.n += 1;
-            }
-        }
-    }
-
-    if (t.n < 8) return -2;
-    const index = g_count;
-    g_count += 1;
-    return index;
-}
+//export fn add_template(ch: c_int, scan0: [*]const u8, stride: c_int, w: c_int, h: c_int) c_int {
+//    if (g_count >= MAX_TEMPLATES or w <= 0 or h <= 0 or w > MAX_TW or h > MAX_TH)
+//        return -1;
+//
+//    const uw: usize = @intCast(w);
+//    const uh: usize = @intCast(h);
+//
+//    var g: [MAX_PIX]u8 = undefined;
+//    for (0..uh) |j| {
+//        for (0..uw) |i| {
+//            g[j * uw + i] = @intCast(grayAt(scan0, stride, @intCast(i), @intCast(j)));
+//        }
+//    }
+//
+//    const t = &g_t[@intCast(g_count)];
+//    t.ch = @truncate(@as(c_uint, @bitCast(ch)));
+//    t.w = w;
+//    t.h = h;
+//    t.n = 0;
+//
+//    var keep = false;
+//
+//    for (0..uh) |j| {
+//        for (0..uw) |i| {
+//            const v = g[j * uw + i];
+//            keep = false;
+//            if (v < g_dark) {
+//                keep = true;
+//            } else if (v >= g_bright) {
+//                var dj: c_int = -g_near;
+//                search: while (dj <= g_near) : (dj += 1) {
+//                    var di: c_int = -g_near;
+//                    while (di <= g_near) : (di += 1) {
+//                        const xx = @as(c_int, @intCast(i)) + di;
+//                        const yy = @as(c_int, @intCast(j)) + dj;
+//                        if (xx >= 0 and yy >= 0 and xx < w and yy < h and
+//                            g[@intCast(yy * w + xx)] < g_dark)
+//                        {
+//                            keep = true;
+//                            break :search;
+//                        }
+//                    }
+//                }
+//            }
+//            if (keep) {
+//                const n: usize = @intCast(t.n);
+//                t.px[n] = @intCast(i);
+//                t.py[n] = @intCast(j);
+//                t.val[n] = v;
+//                t.n += 1;
+//            }
+//        }
+//    }
+//
+//    if (t.n < 8) return -2;
+//    const index = g_count;
+//    g_count += 1;
+//    return index;
+//}
 
 fn scoreAt(t: *const Template, scan0: [*]const u8, stride: c_int, bw: c_int, bh: c_int, x: c_int, y: c_int) c_int {
     if (x < 0 or y < 0 or x + t.w > bw or y + t.h > bh) return 0;
@@ -166,7 +157,7 @@ export fn read_char(
     var bestX = x;
     var bestY = y;
 
-    for (g_t[0..@intCast(g_count)], 0..) |*t, i| {
+    for (&g_t, 0..) |*t, i| {
         var tb: c_int = 0;
         var tx = x;
         var ty = y;
@@ -212,7 +203,7 @@ export fn find_char(
     var bestS: c_int = 0;
     var bx: c_int = -1;
     var by: c_int = -1;
-    for (g_t[0..@intCast(g_count)]) |*t| {
+    for (&g_t) |*t| {
         if (t.ch != ch) continue;
         var y = ry;
         while (y + t.h <= ry + rh) : (y += 1) {

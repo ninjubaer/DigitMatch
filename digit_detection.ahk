@@ -1,27 +1,13 @@
 #include C:\Github\natromacrodev\lib\Gdip_All.ahk
 Class DigitDetection {
     static dll := ""
-    static Init(templateDir := A_ScriptDir "\templates") {
+    static Init() {
         this.dll := A_ScriptDir "\digit_detection" . A_PtrSize * 8 . ".dll"
         if !DllCall("LoadLibrary", "str", this.dll, "ptr")
             throw Error("Could not load " this.dll)
         v := this.version()
         if (v != 0)
             throw Error("Wrong digit_detection DLL version (" v ", need 0.0.0)")
-        this.set_params()
-        this.clear_templates()
-        loop files templateDir "\*.png" {
-            ch := SubStr(A_LoopFileName, 1, 1)
-            pBmp := Gdip_CreateBitmapFromFile(A_LoopFileFullPath)
-            w := Gdip_GetImageWidth(pBmp), h := Gdip_GetImageHeight(pBmp)
-            Gdip_LockBits(pBmp, 0, 0, w, h, &stride, &scan0, &bd, 1)
-            r := this.add_template(ch, scan0, stride, w, h)
-            Gdip_UnlockBits(pBmp, &bd)
-            Gdip_DisposeImage(pBmp)
-            if (r < 0)
-                MsgBox "Template " A_LoopFileName " rejected (" r ")"
-        }
-        return this.template_count
     }
     static version() {
         return DllCall(this.dll "\version", "Cdecl Int")
@@ -30,13 +16,9 @@ Class DigitDetection {
         DllCall(this.dll "\set_params", "Int", darkThreshold, "Int", brightThreshold, "Int", nearDist
             , "Int", darkImageThreshold, "Int", brightImageThreshold, "Cdecl")
     }
-    static clear_templates() => DllCall(this.dll "\clear_templates", "Cdecl")
-    static template_count => DllCall(this.dll "\template_count", "Cdecl Int")
     static get_template_width(ch) => DllCall(this.dll "\get_template_width", "Int", Ord(ch), "Cdecl Int")
     static get_template_height(ch) => DllCall(this.dll "\get_template_height", "Int", Ord(ch), "Cdecl Int")
     static get_template_dimensions(ch, &width, &height) => DllCall(this.dll "\get_template_dimensions", "Int", Ord(ch), "Int*", &width:=0, "Int*", &height:=0, "Cdecl Int")
-    static add_template(ch, scan0, stride, width, height) => DllCall(this.dll "\add_template", "Int", Ord(ch), "Ptr", scan0, "Int", stride
-        , "Int", width, "Int", height, "Cdecl Int")
     static read_char(scan0, stride, width, height, x, y, maxShift, &outScore, &outX, &outY) => DllCall(this.dll "\read_char", "Ptr", scan0, "Int", stride, "Int", width, "Int", height
         , "Int", x, "Int", y, "Int", maxShift
         , "Int*", &outScore:=0, "Int*", &outX:=0, "Int*", &outY:=0, "Cdecl Int")
@@ -75,7 +57,7 @@ Class DigitDetection {
     
 }
 pToken := Gdip_Startup()
-c:=DigitDetection.Init(A_ScriptDir "\templates")
+DigitDetection.Init()
 
 CoordMode "Mouse", "Screen"
 CoordMode "Pixel", "Screen"
