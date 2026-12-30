@@ -39,13 +39,13 @@ export fn version() c_int {
     return (VERSION_MAJOR << 16) | (VERSION_MINOR << 8) | VERSION_PATCH;
 }
 
-export fn set_params(dark: c_int, bright: c_int, nearDist: c_int, imgDark: c_int, imgBright: c_int) void {
-    g_dark = dark;
-    g_bright = bright;
-    g_near = nearDist;
-    g_imgDark = imgDark;
-    g_imgBright = imgBright;
-}
+//export fn set_params(dark: c_int, bright: c_int, nearDist: c_int, imgDark: c_int, imgBright: c_int) void {
+//    g_dark = dark;
+//    g_bright = bright;
+//    g_near = nearDist;
+//    g_imgDark = imgDark;
+//    g_imgBright = imgBright;
+//}
 
 fn findTemplate(ch: c_int) ?*const Template {
     for (&g_t) |*t| {
@@ -141,7 +141,7 @@ fn scoreAt(t: *const Template, scan0: [*]const u8, stride: c_int, bw: c_int, bh:
 }
 
 export fn read_char(
-    scan0: [*]const u8,
+    scan0: ?[*]const u8,
     stride: c_int,
     bw: c_int,
     bh: c_int,
@@ -152,6 +152,7 @@ export fn read_char(
     outX: ?*c_int,
     outY: ?*c_int,
 ) c_int {
+    if (scan0 == null) return -1;
     var best: ?usize = null;
     var bestS: c_int = 0;
     var bestX = x;
@@ -165,7 +166,7 @@ export fn read_char(
         while (dy <= maxShift) : (dy += 1) {
             var dx: c_int = -maxShift;
             while (dx <= maxShift) : (dx += 1) {
-                const s = scoreAt(t, scan0, stride, bw, bh, x + dx, y + dy);
+                const s = scoreAt(t, scan0.?, stride, bw, bh, x + dx, y + dy);
                 if (s > tb) {
                     tb = s;
                     tx = x + dx;
@@ -189,7 +190,7 @@ export fn read_char(
 
 export fn find_char(
     ch: c_int,
-    scan0: [*]const u8,
+    scan0: ?[*]const u8,
     stride: c_int,
     bw: c_int,
     bh: c_int,
@@ -200,6 +201,7 @@ export fn find_char(
     outX: ?*c_int,
     outY: ?*c_int,
 ) c_int {
+    if (scan0 == null) return -1;
     var bestS: c_int = 0;
     var bx: c_int = -1;
     var by: c_int = -1;
@@ -209,7 +211,7 @@ export fn find_char(
         while (y + t.h <= ry + rh) : (y += 1) {
             var x = rx;
             while (x + t.w <= rx + rw) : (x += 1) {
-                const s = scoreAt(t, scan0, stride, bw, bh, x, y);
+                const s = scoreAt(t, scan0.?, stride, bw, bh, x, y);
                 if (s > bestS) {
                     bestS = s;
                     bx = x;
